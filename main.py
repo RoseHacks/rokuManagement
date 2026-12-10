@@ -7,14 +7,17 @@ device_ips: list[str] = [
     "<IP>",
     "<IP>"
 ]
-up_devices: list[str] = []
-approved_apps: dict = {
-    "retro_app": "890375",
+approved_apps: dict[str, str] = {
+    "retro_app": "890375", # RIP
     "disney_plus": "123456",
     "prime_video": "123456",
     "home": "562859", # Required
-    "Netflix": "12"
+    "netflix": "12"
 }
+up_devices: list[str] = []
+block_tv = True # Roku's live tv - Doesn't use an app ID
+block_settings = True # Add settings to redirects
+
 
 def return_home(ip: str):
     requests.post(f"http://{ip}:8060/keypress/home")
@@ -48,21 +51,26 @@ def main():
                     up_devices.remove(ip)
             except requests.exceptions.RequestException as e:
                 logging.error("Request failed: %s", e)
-
                 if ip in up_devices:
                     up_devices.remove(ip)
 
-        for ip in up_devices: # Return home if app isn't approved
+        for ip in up_devices: # Return home if app or tv isn't approved
             try:
                 current_app_id = get_app_id(ip)
-                if current_app_id in approved_apps.values():
-                    print(f"Device with {ip} is already on an approved app")
-                else:
+                if current_app_id not in approved_apps.values():
                     print(f"Device {ip} is on an unapproved app, returning home")
                     return_home(ip)
+                elif current_app_id == approved_apps["home"] and block_tv:
+                    print(f"Device with {ip} is at home")
+                    print(f"Checking if tv is playing")
+                    tv_status = get_tv_status(ip)
+                    if tv_status:
+                        print("Roku TV is playing, returning home")
+                        return_home(ip)
+                else:
+                    print(f"Device with {ip} is on an approved app")
             except requests.exceptions.RequestException as e:
                 logging.error("Request failed: %s", e)
-
                 if ip in up_devices:
                     up_devices.remove(ip)
 

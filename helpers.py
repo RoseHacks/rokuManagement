@@ -15,8 +15,9 @@ def get_device_status(ip: str) -> bool: # Make sure it is on
 
 
 def get_app_id(ip: str) -> str: # Get the current app ID
-    r = requests.get(f"http://{ip}:8060/query/active-app",
-                     timeout=2
+    r = requests.get(
+        f"http://{ip}:8060/query/active-app",
+        timeout=2
     )
     root = ET.fromstring(r.text)
     app_id = root.find("app").get("id")
@@ -26,7 +27,22 @@ def get_app_id(ip: str) -> str: # Get the current app ID
     return ""
 
 
-def get_app_state(ip: str, app_id: int, app_name: str) -> bool: # When in a specific kiosk mode
+def get_tv_status(ip: str)-> bool: # Check whether tv app is playing
+    r = requests.get(              # Call after confirming home ID
+        f"http://{ip}:8060/query/media-player",
+        timeout=2
+    )
+    root = ET.fromstringlist(r.text)
+    tv_state = root.get("state")
+    print(tv_state)
+    if tv_state == "play":
+        return True
+    return False
+
+
+# Unused helper
+# Originally used for single app, think kiosk mode
+def get_app_state(ip: str, app_id: int, app_name: str) -> bool:
     r = requests.get(
         f"http://{ip}:8060/query/app-state/{app_id}",
         timeout=2
